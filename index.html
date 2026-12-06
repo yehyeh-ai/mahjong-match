@@ -91,18 +91,21 @@
           <article class="mode-card mode-card--pro">
             <div class="mode-card__header">
               <span class="mode-badge mode-badge--crimson">專業模式</span>
-              <h2 class="mode-card__title">四人麻將</h2>
+              <h2 class="mode-card__title">麻將對弈</h2>
             </div>
-            <p class="mode-card__desc">一人對戰三家電腦，完整台灣 16 張麻將規則：吃、碰、槓、補花、聽牌提示與自摸胡牌算台。</p>
+            <p class="mode-card__desc">完整台灣 16 張麻將規則（吃、碰、槓、補花、聽牌提示與算台），自由切換三種單人玩法。</p>
 
-            <div class="pro-feature-list">
-              <span class="pro-feature-tag">144 張完整牌組</span>
-              <span class="pro-feature-tag">自動補花・聽牌提示</span>
-              <span class="pro-feature-tag">吃碰槓胡・台數結算</span>
+            <div class="option-group" role="group" aria-label="選擇對弈人數">
+              <span class="option-group__label">對弈模式：</span>
+              <div class="pill-row">
+                <button type="button" class="pill-btn pill-btn--active" data-pro-variant="duel">二人單挑</button>
+                <button type="button" class="pill-btn" data-pro-variant="solo">單人自摸</button>
+                <button type="button" class="pill-btn" data-pro-variant="four">四人對戰</button>
+              </div>
             </div>
 
             <button type="button" id="start-pro-btn" class="primary-btn primary-btn--crimson">
-              <span>開始《四人麻將》</span>
+              <span>開始《專業對弈》</span>
               <span class="primary-btn__arrow" aria-hidden="true">→</span>
             </button>
           </article>
@@ -266,14 +269,18 @@
             <span class="ctrl-btn__text">首頁</span>
           </button>
           <div class="mode-indicator">
-            <span class="mode-indicator__tag mode-indicator__tag--crimson">專業・四人麻將</span>
+            <span id="pro-mode-tag" class="mode-indicator__tag mode-indicator__tag--crimson">專業・二人單挑</span>
             <span id="pro-round-info" class="mode-indicator__sub">東風圈・第 1 局</span>
           </div>
         </div>
 
-        <div class="pro-wall-pill" id="pro-wall-remain">剩餘 68 張</div>
+        <div class="pro-wall-pill" id="pro-wall-remain">剩餘 59 張</div>
 
         <div class="top-bar__actions">
+          <button type="button" id="pro-variant-cycle" class="ctrl-btn" title="切換二人單挑、單人自摸或四人對戰">
+            <span class="ctrl-btn__icon">⇄</span>
+            <span class="ctrl-btn__text" id="pro-variant-btn-text">二人單挑</span>
+          </button>
           <button type="button" id="pro-rules-btn" class="ctrl-btn">
             <span class="ctrl-btn__icon">?</span>
             <span class="ctrl-btn__text">規則</span>
@@ -324,6 +331,7 @@
 
           <!-- 中央四家牌河與狀態羅盤 -->
           <div class="pro-center-arena">
+            <div class="pro-solo-stats" id="pro-solo-stats" aria-live="polite"></div>
             <div class="pro-river pro-river--top" id="pro-river-2" aria-label="對家棄牌區"></div>
             <div class="pro-arena-mid">
               <div class="pro-river pro-river--side" id="pro-river-3" aria-label="上家棄牌區"></div>
@@ -401,12 +409,15 @@
     <!-- ==================== 專業模式：規則說明視窗 ==================== -->
     <div id="pro-rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pro-rules-title" hidden>
       <div class="modal-card modal-card--wide">
-        <h2 id="pro-rules-title" class="modal-title">台灣 16 張四人麻將規則</h2>
+        <h2 id="pro-rules-title" class="modal-title">專業模式・台灣 16 張麻將規則</h2>
         <div class="pro-rules-body">
-          <p><strong>基本牌型：</strong>使用完整 144 張麻將（萬、筒、條、東南西北、中發白、春夏秋冬梅蘭竹菊）。每人起手 16 張，湊成 <strong>5 組順子／刻子＋1 對將牌</strong> 即胡牌。</p>
-          <p><strong>操作方式：</strong>輪到您出牌時，點一下牌會抬起預覽（若上方出現金色小圓點代表打出即可聽牌），再點一次同一張牌或按「打出此牌」即可出牌。</p>
-          <p><strong>吃／碰／槓／胡：</strong>上家棄牌可吃；任一家棄牌可碰、明槓或榮胡；摸牌時若湊齊條件可暗槓、補槓或自摸。花牌會自動補花。</p>
-          <p><strong>計分方式：</strong>起始籌碼 10,000，採 300 底 / 100 台，含莊家連莊、門清一摸三、三元刻、圈門風、正花、平胡、碰碰胡、混／清一色等台數計算。</p>
+          <p><strong>三種單人玩法（頂部隨時切換）：</strong><br/>
+            • <strong>二人單挑（1 vs 1）</strong>：與電腦對家一對一單挑，採用精選 108 張牌（萬、筒、風、三元、花），牌面更寬敞、進張快速。<br/>
+            • <strong>單人自摸（1 人練習）</strong>：無電腦對手干擾，每局 40 次摸牌（補花與暗槓不扣次數），專心練習組牌、聽牌與拼高台數自摸。<br/>
+            • <strong>四人對戰（1 vs 3）</strong>：完整 144 張四家標準牌桌，體驗最正統的四人對弈。
+          </p>
+          <p><strong>胡牌與操作：</strong>湊成 <strong>5 組順子／刻子＋1 對將牌</strong> 即胡牌。點一下牌面抬起預覽（上方有金色「聽」字代表打出即可聽牌），再點一次或按「打出此牌」即可出牌。</p>
+          <p><strong>吃／碰／槓／胡：</strong>上家棄牌可吃（二人單挑時對家即上家）；任一家棄牌可碰、明槓或榮胡；摸牌可暗槓、補槓或自摸，花牌自動補花。採 300 底 / 100 台結算。</p>
         </div>
         <div class="modal-actions">
           <button type="button" id="pro-rules-close-btn" class="primary-btn primary-btn--jade">知道了，回到牌桌</button>

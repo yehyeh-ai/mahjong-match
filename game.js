@@ -132,7 +132,10 @@
       hintsUsed: 0,
       nextTimer: null,
       questionToken: 0
-    }
+    },
+
+    // 專業對弈預設變體
+    proVariant: 'duel' // 'duel' | 'solo' | 'four'
   };
 
   // ---------------- DOM 參照 ----------------
@@ -1038,6 +1041,9 @@
     document.querySelectorAll('[data-advanced-type]').forEach((btn) => {
       btn.classList.toggle('pill-btn--active', btn.dataset.advancedType === state.advanced.subMode);
     });
+    document.querySelectorAll('[data-pro-variant]').forEach((btn) => {
+      btn.classList.toggle('pill-btn--active', btn.dataset.proVariant === state.proVariant);
+    });
   }
 
   // ---------------- 綁定事件 ----------------
@@ -1059,6 +1065,14 @@
       });
     });
 
+    document.querySelectorAll('[data-pro-variant]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.proVariant = btn.dataset.proVariant;
+        AudioFX.playSelect();
+        syncHomeOptionPills();
+      });
+    });
+
     document.getElementById('start-beginner-btn').addEventListener('click', () => {
       AudioFX.playSelect();
       startBeginnerGame(true);
@@ -1073,7 +1087,7 @@
       AudioFX.playSelect();
       showScreen('pro');
       if (global.ProMahjong) {
-        global.ProMahjong.startNewMatch();
+        global.ProMahjong.startNewMatch(state.proVariant);
       }
     });
 
@@ -1191,7 +1205,11 @@
   }
 
   global.MahjongApp = {
-    goHome: () => showScreen('home')
+    goHome: () => showScreen('home'),
+    syncProVariant: (v) => {
+      state.proVariant = v;
+      syncHomeOptionPills();
+    }
   };
 
   if (document.readyState === 'loading') {
