@@ -57,6 +57,15 @@
     });
   }
 
+  const WINDS = [
+    { id: 'wind-dong', suit: 'wind', value: 1, name: '東風', char: '東', distinctTier: 1 },
+    { id: 'wind-nan', suit: 'wind', value: 2, name: '南風', char: '南', distinctTier: 1 },
+    { id: 'wind-xi', suit: 'wind', value: 3, name: '西風', char: '西', distinctTier: 1 },
+    { id: 'wind-bei', suit: 'wind', value: 4, name: '北風', char: '北', distinctTier: 1 }
+  ];
+
+  WINDS.forEach((w) => ALL_TILES.push(w));
+
   ALL_TILES.push(
     { id: 'dragon-zhong', suit: 'dragon', value: 1, name: '紅中', char: '中', distinctTier: 1 },
     { id: 'dragon-fa', suit: 'dragon', value: 2, name: '青發', char: '發', distinctTier: 1 },
@@ -89,6 +98,30 @@
   });
 
   const TILE_MAP = Object.fromEntries(ALL_TILES.map((t) => [t.id, t]));
+  const BASIC_TILES = ALL_TILES.filter((t) => t.suit !== 'wind');
+  const SUIT_ORDER = { wan: 1, tong: 2, tiao: 3, wind: 4, dragon: 5, flower: 6 };
+
+  function compareTiles(a, b) {
+    const sa = SUIT_ORDER[a.suit] || 99;
+    const sb = SUIT_ORDER[b.suit] || 99;
+    if (sa !== sb) return sa - sb;
+    if (a.suit === 'flower' && b.suit === 'flower') {
+      if (a.group !== b.group) return a.group === 'season' ? -1 : 1;
+    }
+    return a.value - b.value;
+  }
+
+  function createProDeck() {
+    const deck = [];
+    let uid = 1;
+    ALL_TILES.forEach((tile) => {
+      const copies = tile.suit === 'flower' ? 1 : 4;
+      for (let i = 0; i < copies; i++) {
+        deck.push({ uid: `p-${uid++}`, tile });
+      }
+    });
+    return deck;
+  }
 
   // ---------------- SVG 繪製輔助函式 ----------------
 
@@ -299,6 +332,12 @@
     `;
   }
 
+  function renderWind(tile) {
+    return `
+      <text x="60" y="110" text-anchor="middle" font-family="'Noto Serif TC', 'KaiTi', 'DFKai-SB', serif" font-size="84" font-weight="900" fill="${COLORS.ink}">${tile.char}</text>
+    `;
+  }
+
   function renderDragon(tile) {
     if (tile.id === 'dragon-zhong') {
       return `
@@ -438,6 +477,7 @@
     if (tile.suit === 'wan') inner = renderWan(tile.value);
     else if (tile.suit === 'tong') inner = renderTong(tile.value);
     else if (tile.suit === 'tiao') inner = renderTiao(tile.value);
+    else if (tile.suit === 'wind') inner = renderWind(tile);
     else if (tile.suit === 'dragon') inner = renderDragon(tile);
     else if (tile.suit === 'flower') inner = renderFlower(tile);
 
@@ -463,10 +503,13 @@
 
   global.MahjongTiles = {
     ALL_TILES,
+    BASIC_TILES,
     TILE_MAP,
     CN_NUMS,
     getById: (id) => TILE_MAP[id],
     getBySuit: (suit) => ALL_TILES.filter((t) => t.suit === suit),
+    compareTiles,
+    createProDeck,
     renderTileSVG,
     createTileElement
   };

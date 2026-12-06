@@ -142,7 +142,8 @@
     dom.screens = {
       home: document.getElementById('home-screen'),
       beginner: document.getElementById('beginner-screen'),
-      advanced: document.getElementById('advanced-screen')
+      advanced: document.getElementById('advanced-screen'),
+      pro: document.getElementById('pro-screen')
     };
 
     dom.heroTiles = document.getElementById('hero-tiles');
@@ -196,6 +197,9 @@
     if (state.advanced.nextTimer) {
       clearTimeout(state.advanced.nextTimer);
       state.advanced.nextTimer = null;
+    }
+    if (name !== 'pro' && global.ProMahjong) {
+      global.ProMahjong.stop();
     }
     hideModal();
     state.screen = name;
@@ -316,7 +320,7 @@
 
     // 保底補齊
     if (unique.length < pairCount) {
-      for (const t of shuffle(Tiles.ALL_TILES)) {
+      for (const t of shuffle(Tiles.BASIC_TILES)) {
         if (!seen.has(t.id)) {
           seen.add(t.id);
           unique.push(t);
@@ -597,7 +601,7 @@
     const numericSuits = ['wan', 'tong', 'tiao'];
 
     if (type === 'pong') {
-      const pongPool = Tiles.ALL_TILES.filter((t) => t.suit !== 'flower');
+      const pongPool = Tiles.BASIC_TILES.filter((t) => t.suit !== 'flower');
       const targetTile = pickRandom(pongPool);
 
       const candidates = [
@@ -1065,6 +1069,14 @@
       startAdvancedGame(true);
     });
 
+    document.getElementById('start-pro-btn').addEventListener('click', () => {
+      AudioFX.playSelect();
+      showScreen('pro');
+      if (global.ProMahjong) {
+        global.ProMahjong.startNewMatch();
+      }
+    });
+
     // 全域按鈕（回首頁、音效、全螢幕）
     document.querySelectorAll('[data-action="go-home"]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1172,8 +1184,15 @@
     syncHomeOptionPills();
     syncSoundUI();
     syncFullscreenUI();
+    if (global.ProMahjong) {
+      global.ProMahjong.init();
+    }
     bindEvents();
   }
+
+  global.MahjongApp = {
+    goHome: () => showScreen('home')
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
