@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#134b3a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>麻將配對</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== 首頁畫面 ==================== -->
+    <section id="home-screen" class="screen screen--active" aria-label="麻將配對首頁">
+      <header class="top-bar top-bar--home">
+        <div class="brand-chip">
+          <span class="brand-chip__dot" aria-hidden="true"></span>
+          <span>視覺專注・大字牌桌</span>
+        </div>
+        <div class="top-bar__actions">
+          <button type="button" class="ctrl-btn" data-action="toggle-sound" aria-label="開關音效" aria-pressed="true">
+            <span class="ctrl-btn__icon" data-sound-icon>🔊</span>
+            <span class="ctrl-btn__text" data-sound-label>音效開</span>
+          </button>
+          <button type="button" class="ctrl-btn" data-action="toggle-fullscreen" aria-label="切換全螢幕">
+            <span class="ctrl-btn__icon" data-fs-icon>⛶</span>
+            <span class="ctrl-btn__text" data-fs-label>全螢幕</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <div class="hero-block">
+          <div id="hero-tiles" class="hero-tiles" aria-hidden="true"></div>
+          <h1 class="hero-title">麻將配對</h1>
+          <p class="hero-subtitle">超大清晰牌面・輕鬆享受眼力與專注配對樂趣</p>
+        </div>
+
+        <div class="mode-grid">
+          <!-- 初階卡片 -->
+          <article class="mode-card mode-card--beginner">
+            <div class="mode-card__header">
+              <span class="mode-badge mode-badge--jade">初階模式</span>
+              <h2 class="mode-card__title">找一樣</h2>
+            </div>
+            <p class="mode-card__desc">從清晰的大字麻將牌中，找出兩張一模一樣的牌點選消除。</p>
+
+            <div class="option-group" role="group" aria-label="選擇牌數">
+              <span class="option-group__label">牌面張數：</span>
+              <div class="pill-row">
+                <button type="button" class="pill-btn pill-btn--active" data-beginner-count="12">12 張（6 對）</button>
+                <button type="button" class="pill-btn" data-beginner-count="16">16 張（8 對）</button>
+              </div>
+            </div>
+
+            <button type="button" id="start-beginner-btn" class="primary-btn primary-btn--jade">
+              <span>開始《找一樣》</span>
+              <span class="primary-btn__arrow" aria-hidden="true">→</span>
+            </button>
+          </article>
+
+          <!-- 進階卡片 -->
+          <article class="mode-card mode-card--advanced">
+            <div class="mode-card__header">
+              <span class="mode-badge mode-badge--gold">進階模式</span>
+              <h2 class="mode-card__title">找順子／碰牌</h2>
+            </div>
+            <p class="mode-card__desc">看上方題目牌，從下方挑出 2 張牌，湊成「碰牌」或「順子」一組。</p>
+
+            <div class="option-group" role="group" aria-label="選擇出題類型">
+              <span class="option-group__label">出題類型：</span>
+              <div class="pill-row">
+                <button type="button" class="pill-btn pill-btn--active" data-advanced-type="mixed">混合出題</button>
+                <button type="button" class="pill-btn" data-advanced-type="pong">只玩碰牌</button>
+                <button type="button" class="pill-btn" data-advanced-type="chow">只玩順子</button>
+              </div>
+            </div>
+
+            <button type="button" id="start-advanced-btn" class="primary-btn primary-btn--gold">
+              <span>開始《找順子／碰牌》</span>
+              <span class="primary-btn__arrow" aria-hidden="true">→</span>
+            </button>
+          </article>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== 初階遊戲畫面：找一樣 ==================== -->
+    <section id="beginner-screen" class="screen" aria-label="初階找一樣遊戲畫面">
+      <header class="top-bar">
+        <div class="top-bar__left">
+          <button type="button" class="ctrl-btn ctrl-btn--home" data-action="go-home">
+            <span class="ctrl-btn__icon">⌂</span>
+            <span class="ctrl-btn__text">首頁</span>
+          </button>
+          <div class="mode-indicator">
+            <span class="mode-indicator__tag">初階・找一樣</span>
+            <span id="beginner-level-text" class="mode-indicator__sub">第 1 關</span>
+          </div>
+        </div>
+
+        <div class="progress-panel" aria-live="polite">
+          <div class="progress-panel__labels">
+            <span>已配對</span>
+            <strong id="beginner-progress-text">0 / 6 對</strong>
+          </div>
+          <div class="progress-bar">
+            <div id="beginner-progress-fill" class="progress-bar__fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="top-bar__actions">
+          <button type="button" id="beginner-count-toggle" class="ctrl-btn" title="切換 12 張或 16 張">
+            <span class="ctrl-btn__icon">▦</span>
+            <span class="ctrl-btn__text" id="beginner-count-label">12 張</span>
+          </button>
+          <button type="button" id="beginner-hint-btn" class="ctrl-btn ctrl-btn--hint">
+            <span class="ctrl-btn__icon">💡</span>
+            <span class="ctrl-btn__text">提示</span>
+          </button>
+          <button type="button" id="beginner-restart-btn" class="ctrl-btn">
+            <span class="ctrl-btn__icon">↻</span>
+            <span class="ctrl-btn__text">重來</span>
+          </button>
+          <button type="button" class="ctrl-btn" data-action="toggle-sound" aria-label="開關音效" aria-pressed="true">
+            <span class="ctrl-btn__icon" data-sound-icon>🔊</span>
+          </button>
+          <button type="button" class="ctrl-btn" data-action="toggle-fullscreen" aria-label="切換全螢幕">
+            <span class="ctrl-btn__icon" data-fs-icon>⛶</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="play-area play-area--beginner">
+        <div id="beginner-status-banner" class="status-banner" aria-live="polite">
+          點選兩張一模一樣的麻將牌即可配對消除
+        </div>
+        <div id="beginner-board-wrap" class="board-wrap">
+          <div id="beginner-board" class="tile-grid" role="grid" aria-label="麻將配對盤面"></div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== 進階遊戲畫面：找順子／碰牌 ==================== -->
+    <section id="advanced-screen" class="screen" aria-label="進階找順子與碰牌遊戲畫面">
+      <header class="top-bar">
+        <div class="top-bar__left">
+          <button type="button" class="ctrl-btn ctrl-btn--home" data-action="go-home">
+            <span class="ctrl-btn__icon">⌂</span>
+            <span class="ctrl-btn__text">首頁</span>
+          </button>
+          <div class="mode-indicator">
+            <span class="mode-indicator__tag mode-indicator__tag--gold">進階・湊組合</span>
+            <span id="advanced-mode-label" class="mode-indicator__sub">混合出題</span>
+          </div>
+        </div>
+
+        <div class="progress-panel" aria-live="polite">
+          <div class="progress-panel__labels">
+            <span>本輪進度</span>
+            <strong id="advanced-progress-text">第 1 / 8 題</strong>
+          </div>
+          <div class="progress-bar">
+            <div id="advanced-progress-fill" class="progress-bar__fill progress-bar__fill--gold" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="top-bar__actions">
+          <button type="button" id="advanced-type-cycle" class="ctrl-btn" title="切換混合、碰牌或順子">
+            <span class="ctrl-btn__icon">⇄</span>
+            <span class="ctrl-btn__text" id="advanced-type-btn-text">混合</span>
+          </button>
+          <button type="button" id="advanced-hint-btn" class="ctrl-btn ctrl-btn--hint">
+            <span class="ctrl-btn__icon">💡</span>
+            <span class="ctrl-btn__text">提示</span>
+          </button>
+          <button type="button" id="advanced-restart-btn" class="ctrl-btn">
+            <span class="ctrl-btn__icon">↻</span>
+            <span class="ctrl-btn__text">新題組</span>
+          </button>
+          <button type="button" class="ctrl-btn" data-action="toggle-sound" aria-label="開關音效" aria-pressed="true">
+            <span class="ctrl-btn__icon" data-sound-icon>🔊</span>
+          </button>
+          <button type="button" class="ctrl-btn" data-action="toggle-fullscreen" aria-label="切換全螢幕">
+            <span class="ctrl-btn__icon" data-fs-icon>⛶</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="play-area play-area--advanced">
+        <!-- 上半部：題目區與組合槽 -->
+        <section class="target-zone" aria-label="題目牌與組合區">
+          <div class="goal-header">
+            <span id="advanced-goal-badge" class="goal-badge">本題目標：找順子</span>
+            <p id="advanced-goal-desc" class="goal-desc">請從下方選出 2 張牌，和題目牌湊成同花色連續三張</p>
+          </div>
+
+          <div id="meld-tray" class="meld-tray" aria-live="polite">
+            <div class="meld-slot meld-slot--target" id="meld-slot-0">
+              <span class="meld-slot__tag">題目牌</span>
+              <div class="meld-slot__content" id="target-tile-holder"></div>
+            </div>
+            <div class="meld-plus" aria-hidden="true">+</div>
+            <div class="meld-slot meld-slot--pick" id="meld-slot-1">
+              <span class="meld-slot__tag">選擇 1</span>
+              <div class="meld-slot__content" id="pick-slot-1">
+                <span class="slot-placeholder">？</span>
+              </div>
+            </div>
+            <div class="meld-plus" aria-hidden="true">+</div>
+            <div class="meld-slot meld-slot--pick" id="meld-slot-2">
+              <span class="meld-slot__tag">選擇 2</span>
+              <div class="meld-slot__content" id="pick-slot-2">
+                <span class="slot-placeholder">？</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="advanced-feedback" class="feedback-bar" aria-live="polite"></div>
+        </section>
+
+        <!-- 下半部：候選牌區 -->
+        <section class="candidate-zone" aria-label="下方候選牌">
+          <div class="candidate-zone__header">
+            <span class="candidate-zone__title">請從下方點選 2 張牌</span>
+            <button type="button" id="advanced-clear-btn" class="text-clear-btn" hidden>清除已選</button>
+          </div>
+          <div id="candidate-board-wrap" class="candidate-board-wrap">
+            <div id="candidate-board" class="candidate-grid"></div>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== 過關慶祝視窗 ==================== -->
+    <div id="celebration-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal-card">
+        <div class="modal-stars" aria-hidden="true">★ ★ ★</div>
+        <h2 id="modal-title" class="modal-title">太棒了！全部配對完成！</h2>
+        <p id="modal-desc" class="modal-desc">眼力敏銳、專注度滿分，繼續挑戰下一關吧！</p>
+        <div id="modal-stats" class="modal-stats"></div>
+        <div class="modal-actions">
+          <button type="button" id="modal-next-btn" class="primary-btn primary-btn--jade">繼續下一關</button>
+          <button type="button" id="modal-secondary-btn" class="secondary-btn">切換玩法</button>
+          <button type="button" id="modal-home-btn" class="ghost-btn">回首頁</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 慶祝粒子畫布 -->
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <script src="tiles.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

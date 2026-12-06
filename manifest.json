@@ -1,0 +1,11 @@
+{
+  "name": "麻將配對",
+  "short_name": "麻將配對",
+  "description": "平板全螢幕大字麻將視覺辨識與專注配對遊戲",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0a2e23",
+  "theme_color": "#134b3a",
+  "lang": "zh-Hant"
+}
