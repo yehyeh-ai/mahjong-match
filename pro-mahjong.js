@@ -545,6 +545,9 @@
     lastActionToast: null,
     tenpaiDiscardMap: {},
     waitingTileIds: [],
+    hintUid: null,
+    hintActionKey: null,
+    hintMessage: '',
     // 單人自摸練習統計
     soloDrawsLeft: SOLO_MAX_DRAWS,
     soloWins: 0,
@@ -576,6 +579,7 @@
     dom.modeTag = document.getElementById('pro-mode-tag');
     dom.variantBtn = document.getElementById('pro-variant-cycle');
     dom.variantBtnText = document.getElementById('pro-variant-btn-text');
+    dom.hintBtn = document.getElementById('pro-hint-btn');
     dom.roundInfo = document.getElementById('pro-round-info');
     dom.wallRemain = document.getElementById('pro-wall-remain');
     dom.centerWind = document.getElementById('pro-center-wind');
@@ -658,6 +662,9 @@
     state.pendingSelfActions = null;
     state.tenpaiDiscardMap = {};
     state.waitingTileIds = [];
+    state.hintUid = null;
+    state.hintActionKey = null;
+    state.hintMessage = '';
     state.soloDrawsLeft = SOLO_MAX_DRAWS;
 
     applyVariantClass();
@@ -803,6 +810,9 @@
     if (seat === 0) {
       state.phase = 'player-turn';
       state.selectedUid = null;
+      state.hintUid = null;
+      state.hintActionKey = null;
+      state.hintMessage = '';
       state.pendingSelfActions = { ...selfAct, isKongDraw };
       state.tenpaiDiscardMap = getDiscardTenpaiMap(p.hand, p.melds.length);
       renderAll();
@@ -858,6 +868,9 @@
     state.justDrawnUid = null;
     state.pendingSelfActions = null;
     state.tenpaiDiscardMap = {};
+    state.hintUid = null;
+    state.hintActionKey = null;
+    state.hintMessage = '';
     if (seat === 0) {
       state.waitingTileIds = getWaitingTileIds(p.hand, p.melds.length);
     }
@@ -910,6 +923,9 @@
 
     if (humanHasClaim && !aiBlocksHumanChow) {
       state.phase = 'player-claim';
+      state.hintUid = null;
+      state.hintActionKey = null;
+      state.hintMessage = '';
       state.pendingClaims = {
         fromSeat: seat,
         tileObj,
@@ -1044,6 +1060,9 @@
     if (seat === 0) {
       state.phase = 'player-turn';
       state.selectedUid = null;
+      state.hintUid = null;
+      state.hintActionKey = null;
+      state.hintMessage = '';
       state.pendingSelfActions = { canTsumo: false, ankongs: [], addKongs: [], isKongDraw: false };
       state.tenpaiDiscardMap = getDiscardTenpaiMap(p.hand, p.melds.length);
       renderAll();
@@ -1169,6 +1188,9 @@
     if (seat === 0) {
       state.phase = 'player-turn';
       state.selectedUid = null;
+      state.hintUid = null;
+      state.hintActionKey = null;
+      state.hintMessage = '';
       state.pendingSelfActions = { canTsumo: false, ankongs: [], addKongs: [], isKongDraw: false };
       state.tenpaiDiscardMap = getDiscardTenpaiMap(p.hand, p.melds.length);
       renderAll();
@@ -1402,6 +1424,9 @@
       if (state.selectedUid === item.uid) {
         btn.classList.add('is-selected');
       }
+      if (canInteract && state.hintUid === item.uid) {
+        btn.classList.add('is-hint');
+      }
       if (canInteract && state.tenpaiDiscardMap[item.tile.id]) {
         btn.classList.add('is-tenpai-discard');
       }
@@ -1410,6 +1435,7 @@
       dom.playerHand.appendChild(btn);
     });
 
+    dom.discardHint.classList.remove('is-hint-msg');
     if (canInteract && state.selectedUid) {
       const sel = p.hand.find((x) => x.uid === state.selectedUid);
       if (sel) {
@@ -1422,6 +1448,10 @@
         }
         dom.discardConfirmBtn.hidden = false;
       }
+    } else if (state.hintMessage) {
+      dom.discardConfirmBtn.hidden = true;
+      dom.discardHint.textContent = state.hintMessage;
+      dom.discardHint.classList.add('is-hint-msg');
     } else {
       dom.discardConfirmBtn.hidden = true;
       dom.discardHint.textContent = canInteract
@@ -1444,12 +1474,160 @@
     const item = p.hand.find((x) => x.uid === uid);
     if (!item) return;
 
+    state.hintUid = null;
+    state.hintActionKey = null;
+    state.hintMessage = '';
+
     if (state.selectedUid === uid) {
       discardTile(0, item);
     } else {
       state.selectedUid = uid;
       AudioFX.playSelect();
       renderPlayerHand();
+    }
+  }
+
+  // ---------------- 智慧提示系統 ----------------
+  function chooseDeterministicDiscard(player) {
+    const baseCounts = handToCounts(player.hand);
+    let bestObj = player.hand[0];
+    let bestEval = -Infinity;
+    const seen = new Set();
+
+    for (const item of player.hand) {
+      if (seen.has(item.tile.id)) continue;
+      seen.add(item.tile.id);
+      const idx = ID_TO_IDX[item.tile.id];
+      baseCounts[idx] -= 1;
+      const sc = evaluateHandEfficiency(baseCounts);
+      baseCounts[idx] += 1;
+      if (sc > bestEval) {
+        bestEval = sc;
+        bestObj = item;
+      }
+    }
+    return bestObj;
+  }
+
+  function explainDiscardReason(player, tile) {
+    const sameCount = player.hand.filter((x) => x.tile.id === tile.id).length;
+    if ((tile.suit === 'wind' || tile.suit === 'dragon') && sameCount === 1) {
+      return '單張字牌，較難與其他牌湊成組合';
+    }
+    if (['wan', 'tong', 'tiao'].includes(tile.suit)) {
+      const hasNear = player.hand.some(
+        (x) => x.tile.suit === tile.suit && x.tile.value !== tile.value && Math.abs(x.tile.value - tile.value) <= 2
+      );
+      if (!hasNear && sameCount === 1) {
+        return '單張孤牌，附近沒有相鄰數字可搭順子';
+      }
+      if (tile.value === 1 || tile.value === 9) {
+        return '邊緣數字牌，先保留中間較容易搭成順子的牌';
+      }
+    }
+    return '打出這張能保留最多的順子與刻子進張機會';
+  }
+
+  function showSmartHint() {
+    if (!state.active || state.phase === 'ended') return;
+
+    state.hintUid = null;
+    state.hintActionKey = null;
+    state.hintMessage = '';
+
+    // 情境 A：輪到電腦出牌
+    if (state.phase === 'ai-turn') {
+      state.hintMessage = '目前輪到電腦出牌，等輪到您時按提示就會顯示建議喔！';
+      renderPlayerHand();
+      return;
+    }
+
+    const p = state.players[0];
+
+    // 情境 B：輪到玩家回應「吃／碰／槓／胡／過」
+    if (state.phase === 'player-claim' && state.pendingClaims) {
+      const c = state.pendingClaims;
+      AudioFX.playHint();
+      if (c.canHu) {
+        state.hintActionKey = 'hu';
+        state.hintMessage = `提示：這張「${c.tileObj.tile.name}」已經可以胡牌了！建議點選「${c.isRobKong ? '搶槓胡！' : '胡！'}」`;
+      } else if (c.canKong) {
+        state.hintActionKey = 'kong';
+        state.hintMessage = `提示：手上有三張「${c.tileObj.tile.name}」，建議點選「槓」並多補一張牌！`;
+      } else if (c.canPong && aiShouldPong(p, c.tileObj.tile)) {
+        state.hintActionKey = 'pong';
+        state.hintMessage = `提示：建議點選「碰」，把「${c.tileObj.tile.name}」湊成刻子讓牌型更快成形！`;
+      } else if (c.chowCombos.length > 0 && aiShouldChow(p, c.tileObj.tile, c.chowCombos)) {
+        const bestPair = aiShouldChow(p, c.tileObj.tile, c.chowCombos);
+        const trio = [Tiles.getById(bestPair[0]), Tiles.getById(bestPair[1]), c.tileObj.tile].sort(Tiles.compareTiles);
+        state.hintActionKey = 'chow';
+        state.hintMessage = `提示：建議點選「吃」，湊成「${trio.map((t) => t.name).join('・')}」順子！`;
+      } else {
+        state.hintActionKey = 'pass';
+        state.hintMessage = '提示：建議點選「過」，保留現有牌型自己摸牌會更順手！';
+      }
+      renderPlayerHand();
+      renderActionBar();
+      return;
+    }
+
+    // 情境 C：輪到玩家出牌（摸牌或吃碰後）
+    if (state.phase === 'player-turn') {
+      AudioFX.playHint();
+      const act = state.pendingSelfActions;
+
+      // 1. 可自摸優先
+      if (act && act.canTsumo) {
+        state.hintActionKey = 'tsumo';
+        state.hintMessage = '提示：已經湊齊胡牌牌型了！請點選上方「自摸！」完成胡牌！';
+        renderPlayerHand();
+        renderActionBar();
+        return;
+      }
+
+      // 2. 有可聽牌的出牌
+      const tenpaiEntries = Object.entries(state.tenpaiDiscardMap);
+      if (tenpaiEntries.length > 0) {
+        tenpaiEntries.sort((a, b) => b[1].length - a[1].length);
+        const [bestId, waits] = tenpaiEntries[0];
+        const targetObj = p.hand.find((x) => x.tile.id === bestId);
+        if (targetObj) {
+          state.selectedUid = null;
+          state.hintUid = targetObj.uid;
+          const waitNames = waits.map((id) => Tiles.getById(id).name).join('、');
+          state.hintMessage = `提示：建議打出發亮的「${targetObj.tile.name}」，馬上進入聽牌（等 ${waitNames}）！`;
+          renderPlayerHand();
+          return;
+        }
+      }
+
+      // 3. 可暗槓或補槓
+      if (act && act.ankongs.length > 0) {
+        const kTile = Tiles.getById(act.ankongs[0]);
+        state.hintActionKey = 'ankong';
+        state.hintMessage = `提示：手上有四張「${kTile.name}」，可以點選上方「暗槓」補摸一張牌！`;
+        renderPlayerHand();
+        renderActionBar();
+        return;
+      }
+      if (act && act.addKongs.length > 0) {
+        const kTile = act.addKongs[0].tileObj.tile;
+        state.hintActionKey = 'addkong';
+        state.hintMessage = `提示：摸到第四張「${kTile.name}」，可以點選上方「補槓」補摸一張牌！`;
+        renderPlayerHand();
+        renderActionBar();
+        return;
+      }
+
+      // 4. 一般理牌出牌建議
+      const bestObj = chooseDeterministicDiscard(p);
+      if (bestObj) {
+        const reason = explainDiscardReason(p, bestObj.tile);
+        state.selectedUid = null;
+        state.hintUid = bestObj.uid;
+        state.hintMessage = `提示：建議先打發亮的「${bestObj.tile.name}」（${reason}）`;
+        renderPlayerHand();
+      }
     }
   }
 
@@ -1464,6 +1642,7 @@
       const act = state.pendingSelfActions;
       if (act.canTsumo) {
         buttons.push({
+          key: 'tsumo',
           label: '自摸！',
           cls: 'pro-act-btn--hu',
           onClick: () => {
@@ -1481,6 +1660,7 @@
       }
       if (act.ankongs.length > 0) {
         buttons.push({
+          key: 'ankong',
           label: '暗槓',
           cls: 'pro-act-btn--kong',
           onClick: () => {
@@ -1497,6 +1677,7 @@
       }
       if (act.addKongs.length > 0) {
         buttons.push({
+          key: 'addkong',
           label: '補槓',
           cls: 'pro-act-btn--kong',
           onClick: () => {
@@ -1517,6 +1698,7 @@
       const c = state.pendingClaims;
       if (c.canHu) {
         buttons.push({
+          key: 'hu',
           label: c.isRobKong ? '搶槓胡！' : '胡！',
           cls: 'pro-act-btn--hu',
           onClick: () => {
@@ -1531,6 +1713,7 @@
       }
       if (c.canKong) {
         buttons.push({
+          key: 'kong',
           label: '槓',
           cls: 'pro-act-btn--kong',
           onClick: () => executeOpenKong(0, c.fromSeat, c.tileObj)
@@ -1538,6 +1721,7 @@
       }
       if (c.canPong) {
         buttons.push({
+          key: 'pong',
           label: '碰',
           cls: 'pro-act-btn--pong',
           onClick: () => executePong(0, c.fromSeat, c.tileObj)
@@ -1545,6 +1729,7 @@
       }
       if (c.chowCombos.length > 0) {
         buttons.push({
+          key: 'chow',
           label: '吃',
           cls: 'pro-act-btn--chow',
           onClick: () => {
@@ -1563,12 +1748,16 @@
         });
       }
       buttons.push({
+        key: 'pass',
         label: '過',
         cls: 'pro-act-btn--pass',
         onClick: () => {
           AudioFX.playDeselect();
           const saved = state.pendingClaims;
           state.pendingClaims = null;
+          state.hintUid = null;
+          state.hintActionKey = null;
+          state.hintMessage = '';
           state.phase = 'ai-turn';
           renderAll();
           if (saved.isRobKong) {
@@ -1585,6 +1774,9 @@
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `pro-act-btn ${b.cls}`;
+      if (state.hintActionKey && state.hintActionKey === b.key) {
+        el.classList.add('is-hint');
+      }
       el.textContent = b.label;
       el.addEventListener('click', b.onClick);
       dom.actionBar.appendChild(el);
@@ -1738,6 +1930,8 @@
       }
       startNewMatch(next);
     });
+
+    dom.hintBtn.addEventListener('click', showSmartHint);
 
     document.getElementById('pro-restart-btn').addEventListener('click', () => {
       AudioFX.playSelect();
