@@ -287,6 +287,18 @@ body {
   background: rgba(230, 191, 103, 0.34);
 }
 
+.ctrl-btn--hub {
+  text-decoration: none;
+  background: rgba(230, 191, 103, 0.18);
+  border-color: rgba(255, 217, 102, 0.52);
+  color: #fff4cc;
+}
+
+.ctrl-btn--hub:hover {
+  background: rgba(230, 191, 103, 0.3);
+  border-color: rgba(255, 217, 102, 0.78);
+}
+
 .ctrl-btn__icon {
   font-size: 1.18rem;
   line-height: 1;

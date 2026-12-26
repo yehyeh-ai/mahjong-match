@@ -18,9 +18,15 @@
     <!-- ==================== 首頁畫面 ==================== -->
     <section id="home-screen" class="screen screen--active" aria-label="麻將配對首頁">
       <header class="top-bar top-bar--home">
-        <div class="brand-chip">
-          <span class="brand-chip__dot" aria-hidden="true"></span>
-          <span>視覺專注・大字牌桌</span>
+        <div class="top-bar__left">
+          <a href="../" class="ctrl-btn ctrl-btn--hub" aria-label="回到好時光遊戲盒" onclick="(function(a,e){if(location.protocol==='file:'||decodeURIComponent(location.pathname).indexOf('/麻將配對/')!==-1){e.preventDefault();location.href='../好時光遊戲盒/index.html';}else if(window.navigator.standalone){e.preventDefault();location.href=a.href;}})(this,event)">
+            <span class="ctrl-btn__icon" aria-hidden="true">🏠</span>
+            <span class="ctrl-btn__text">好時光遊戲盒</span>
+          </a>
+          <div class="brand-chip">
+            <span class="brand-chip__dot" aria-hidden="true"></span>
+            <span>視覺專注・大字牌桌</span>
+          </div>
         </div>
         <div class="top-bar__actions">
           <button type="button" class="ctrl-btn" data-action="toggle-sound" aria-label="開關音效" aria-pressed="true">
