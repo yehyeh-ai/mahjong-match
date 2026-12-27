@@ -58,9 +58,22 @@ body {
   font-family: var(--font-sans);
   color: var(--text-light);
   background: var(--table-bg-edge);
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
+}
+
+img,
+svg {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+img {
+  pointer-events: none;
 }
 
 .app-shell {

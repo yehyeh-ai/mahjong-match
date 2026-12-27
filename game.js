@@ -1188,6 +1188,10 @@
       ro.observe(dom.beginnerBoardWrap);
       ro.observe(dom.candidateBoardWrap);
     }
+
+    // 停用長按／右鍵選單與圖片拖曳，避免手機／平板誤觸系統選單
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('dragstart', (e) => e.preventDefault());
   }
 
   // ---------------- 啟動 ----------------
